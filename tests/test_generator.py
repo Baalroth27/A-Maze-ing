@@ -1,0 +1,20 @@
+from mazegen.generator import E, S, N, MazeGenerator
+import pytest
+
+
+def test_open_wall_east() -> None:
+    gen = MazeGenerator(2, 2, (0, 0), (1, 1))
+    gen._open_wall(0, 0, E)
+    assert gen.to_hex_lines() == ["D7", "FF"]
+
+
+def test_open_wall_south() -> None:
+    gen = MazeGenerator(2, 2, (0, 0), (1, 1))
+    gen._open_wall(0, 0, S)
+    assert gen.to_hex_lines() == ["BF", "EF"]
+
+
+def test_open_border_wall_raises() -> None:
+    gen = MazeGenerator(2, 2, (0, 0), (1, 1))
+    with pytest.raises(ValueError):
+        gen._open_wall(0, 0, N)

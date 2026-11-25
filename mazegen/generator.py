@@ -1,0 +1,141 @@
+"""Reusable maze generator for A-Maze-ing.
+
+Each cell is stored as a 4-bit int, the same encoding as the output file:
+a set bit means that wall is CLOSED.
+
+    bit 0 (1) = North
+    bit 1 (2) = East
+    bit 2 (4) = South
+    bit 3 (8) = West
+"""
+
+import random
+
+# Bit numbers for each direction.
+N, E, S, W = 0, 1, 2, 3
+
+# Step (dx, dy) for each direction. y grows DOWNWARDS: row 0 is the top line.
+DELTA: dict[int, tuple[int, int]] = {
+    N: (0, -1),
+    E: (1, 0),
+    S: (0, 1),
+    W: (-1, 0),
+}
+
+# The same physical wall, seen from the cell on the other side.
+OPPOSITE: dict[int, int] = {N: S, E: W, S: N, W: E}
+
+# Letters for the shortest-path string.
+LETTER: dict[int, str] = {N: "N", E: "E", S: "S", W: "W"}
+
+Coord = tuple[int, int]
+
+
+class MazeGenerator:
+    """Generate a maze on a WIDTH x HEIGHT grid.
+
+    Attributes:
+        width: Number of columns.
+        height: Number of rows.
+        entry: Entry cell as (x, y).
+        exit: Exit cell as (x, y).
+        perfect: True for a single-path maze, False for a Pac-Man board.
+        seed: Seed actually used (stored so a maze can be recreated).
+        grid: grid[y][x] holds the 4-bit wall value of each cell.
+        blocked: Cells belonging to the "42" pattern (never carved).
+    """
+
+    def __init__(
+        self,
+        width: int,
+        height: int,
+        entry: Coord,
+        exit_: Coord,
+        perfect: bool = True,
+        seed: int | None = None,
+    ) -> None:
+        """Store the parameters. Nothing is generated until generate()."""
+        self.width = width
+        self.height = height
+        self.entry = entry
+        self.exit = exit_
+        self.perfect = perfect
+        self.seed = seed if seed is not None else random.randrange(2**32)
+        # Private stream: nobody else in the program can shift our sequence.
+        self._rng = random.Random(self.seed)
+        self.grid: list[list[int]] = [[0xF] * width for _ in range(height)]
+        self.blocked: set[Coord] = set()
+
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
+
+    def generate(self) -> None:
+        """Build a new maze in self.grid.
+
+        Plan:
+            1. Reset every cell to 0xF (all walls closed).
+            2. Place the "42" pattern in self.blocked, centred so the
+               centre cell lands in the gap column. If it doesn't fit
+               (with a margin from the border), print a warning and skip.
+            3. Carve with the recursive backtracker, treating blocked
+               cells as unavailable.
+            4. If not perfect: braid the dead ends.
+        """
+        raise NotImplementedError
+
+    def solve(self) -> str:
+        """Return the shortest path from entry to exit as N/E/S/W letters.
+
+        BFS from the entry, recording came_from[neighbour] = current.
+        Then walk back from the exit and reverse the letters.
+        """
+        raise NotImplementedError
+
+    def to_hex_lines(self) -> list[str]:
+        """Return one string per row, one uppercase hex digit per cell."""
+        return ["".join(f"{cell:X}" for cell in row) for row in self.grid]
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+
+    def _in_bounds(self, x: int, y: int) -> bool:
+        """Return True if (x, y) is inside the grid."""
+        return 0 <= x < self.width and 0 <= y < self.height
+
+    def _open_wall(self, x: int, y: int, d: int) -> None:
+        """Open the wall on side d of (x, y), on BOTH sides of the wall.
+
+        This must be the only place walls are ever opened: that is what
+        guarantees the output is coherent.
+        """
+        if not self._in_bounds(x, y):
+            raise ValueError(f"Cell ({x}, {y}) is out of bounds")
+        dx, dy = DELTA[d]
+        nx, ny = x + dx, y + dy
+        if not self._in_bounds(nx, ny):
+            raise ValueError(f"Cannot open {LETTER[d]} wall of ({x}, {y}): "
+                             "border wall")
+        self.grid[y][x] &= ~(1 << d)
+        self.grid[ny][nx] &= ~(1 << OPPOSITE[d])
+
+    def _place_42(self) -> bool:
+        """Fill self.blocked with the pattern. Return False if too small."""
+        raise NotImplementedError
+
+    def _carve(self) -> None:
+        """Recursive backtracker (use a stack, not real recursion)."""
+        raise NotImplementedError
+
+    def _braid(self) -> None:
+        """Open an extra wall on each dead end (PERFECT=False only).
+
+        A wall is off-limits if it is on the border, touches a blocked
+        cell, or would complete a 3x3 open area.
+        """
+        raise NotImplementedError
+
+    def _makes_3x3(self, x: int, y: int, d: int) -> bool:
+        """Return True if opening wall d of (x, y) creates a 3x3 room."""
+        raise NotImplementedError
