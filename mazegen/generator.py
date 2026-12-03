@@ -82,7 +82,8 @@ class MazeGenerator:
                cells as unavailable.
             4. If not perfect: braid the dead ends.
         """
-        raise NotImplementedError
+        self.grid = [[0xF] * self.width for _ in range(self.height)]
+        self._carve()
 
     def solve(self) -> str:
         """Return the shortest path from entry to exit as N/E/S/W letters.
@@ -125,8 +126,25 @@ class MazeGenerator:
         raise NotImplementedError
 
     def _carve(self) -> None:
-        """Recursive backtracker (use a stack, not real recursion)."""
-        raise NotImplementedError
+        """Recursive backtracker (uses a stack, not real recursion)."""
+        start: Coord = (0, 0)
+        visited: set[Coord] = set(self.blocked)
+        visited.add(start)
+        stack: list[Coord] = [start]
+        while stack:
+            x, y = stack[-1]
+            valid: list[tuple[int, Coord]] = []
+            for d, (dx, dy) in DELTA.items():
+                nx, ny = x + dx, y + dy
+                if self._in_bounds(nx, ny) and (nx, ny) not in visited:
+                    valid.append((d, (nx, ny)))
+            if valid:
+                d, (nx, ny) = self._rng.choice(valid)
+                self._open_wall(x, y, d)
+                visited.add((nx, ny))
+                stack.append((nx, ny))
+            else:
+                stack.pop()
 
     def _braid(self) -> None:
         """Open an extra wall on each dead end (PERFECT=False only).
