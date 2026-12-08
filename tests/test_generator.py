@@ -1,4 +1,4 @@
-from mazegen.generator import E, S, N, MazeGenerator
+from mazegen.generator import E, S, N, W, MazeGenerator
 import pytest
 
 
@@ -29,3 +29,26 @@ def test_carve_makes_a_tree() -> None:
         for cell in row
     )
     assert open_sides // 2 == (gen.height * gen.width) - 1
+
+
+def test_solve_walks_to_exit() -> None:
+    gen = MazeGenerator(10, 6, (0, 0), (9, 5), seed=42069)
+    gen.generate()
+    path = gen.solve()
+    x, y = gen.entry
+    for letter in path:
+        if letter == "N":
+            assert (gen.grid[y][x] & (1 << N)) == 0
+            y -= 1
+        elif letter == "E":
+            assert (gen.grid[y][x] & (1 << E)) == 0
+            x += 1
+        elif letter == "S":
+            assert (gen.grid[y][x] & (1 << S)) == 0
+            y += 1
+        elif letter == "W":
+            assert (gen.grid[y][x] & (1 << W)) == 0
+            x -= 1
+        else:
+            raise AssertionError(f"Invalid letter {letter}")
+    assert (x, y) == gen.exit

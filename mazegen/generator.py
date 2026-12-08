@@ -10,6 +10,7 @@ a set bit means that wall is CLOSED.
 """
 
 import random
+from collections import deque
 
 # Bit numbers for each direction.
 N, E, S, W = 0, 1, 2, 3
@@ -21,6 +22,8 @@ DELTA: dict[int, tuple[int, int]] = {
     S: (0, 1),
     W: (-1, 0),
 }
+
+STEP_TO_DIR: dict[tuple[int, int], int] = {v: k for k, v in DELTA.items()}
 
 # The same physical wall, seen from the cell on the other side.
 OPPOSITE: dict[int, int] = {N: S, E: W, S: N, W: E}
@@ -91,7 +94,33 @@ class MazeGenerator:
         BFS from the entry, recording came_from[neighbour] = current.
         Then walk back from the exit and reverse the letters.
         """
-        raise NotImplementedError
+        came_from: dict[Coord, Coord] = {self.entry: self.entry}
+        queue: deque[Coord] = deque([self.entry])
+        while queue:
+            current = queue.popleft()
+            if current == self.exit:
+                break
+            x, y = current
+            for d, (dx, dy) in DELTA.items():
+                nx, ny = x + dx, y + dy
+                if (nx, ny) in came_from:
+                    continue
+                if self.grid[y][x] & (1 << d):
+                    continue  # wall is closed
+                came_from[(nx, ny)] = current
+                queue.append((nx, ny))
+        if self.exit not in came_from:
+            raise ValueError(f"Exit {self.exit} is not reachable"
+                             f" from entry {self.entry}")
+        cell = self.exit
+        letters: list[str] = []
+        while cell != self.entry:
+            prev = came_from[cell]
+            dx, dy = cell[0] - prev[0], cell[1] - prev[1]
+            direction = STEP_TO_DIR[(dx, dy)]
+            letters.append(LETTER[direction])
+            cell = prev
+        return "".join(reversed(letters))
 
     def to_hex_lines(self) -> list[str]:
         """Return one string per row, one uppercase hex digit per cell."""
