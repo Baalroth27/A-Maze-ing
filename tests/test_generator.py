@@ -21,18 +21,19 @@ def test_open_border_wall_raises() -> None:
 
 
 def test_carve_makes_a_tree() -> None:
-    gen = MazeGenerator(10, 6, (0, 0), (9, 5), seed=42069)
+    gen = MazeGenerator(30, 25, (0, 0), (1, 1), seed=42069)
     gen.generate()
+    assert gen.has_42
     open_sides = sum(
         4 - bin(cell).count("1")
         for row in gen.grid
         for cell in row
     )
-    assert open_sides // 2 == (gen.height * gen.width) - 1
+    assert open_sides // 2 == (gen.height * gen.width) - 1 - len(gen.blocked)
 
 
 def test_solve_walks_to_exit() -> None:
-    gen = MazeGenerator(10, 6, (0, 0), (9, 5), seed=42069)
+    gen = MazeGenerator(30, 25, (0, 0), (9, 5), seed=42069)
     gen.generate()
     path = gen.solve()
     x, y = gen.entry

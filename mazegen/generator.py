@@ -31,6 +31,14 @@ OPPOSITE: dict[int, int] = {N: S, E: W, S: N, W: E}
 # Letters for the shortest-path string.
 LETTER: dict[int, str] = {N: "N", E: "E", S: "S", W: "W"}
 
+PATTERN_42: list[str] = [
+    "#...###",
+    "#.....#",
+    "###.###",
+    "..#.#..",
+    "..#.###",
+]
+
 Coord = tuple[int, int]
 
 
@@ -46,6 +54,7 @@ class MazeGenerator:
         seed: Seed actually used (stored so a maze can be recreated).
         grid: grid[y][x] holds the 4-bit wall value of each cell.
         blocked: Cells belonging to the "42" pattern (never carved).
+        has_42: True if the maze contains the 42 pattern.
     """
 
     def __init__(
@@ -68,6 +77,7 @@ class MazeGenerator:
         self._rng = random.Random(self.seed)
         self.grid: list[list[int]] = [[0xF] * width for _ in range(height)]
         self.blocked: set[Coord] = set()
+        self.has_42: bool = False
 
     # ------------------------------------------------------------------
     # Public API
@@ -86,6 +96,8 @@ class MazeGenerator:
             4. If not perfect: braid the dead ends.
         """
         self.grid = [[0xF] * self.width for _ in range(self.height)]
+        self.blocked = set()
+        self.has_42 = self._place_42()
         self._carve()
 
     def solve(self) -> str:
@@ -152,7 +164,19 @@ class MazeGenerator:
 
     def _place_42(self) -> bool:
         """Fill self.blocked with the pattern. Return False if too small."""
-        raise NotImplementedError
+        pw, ph = len(PATTERN_42[0]), len(PATTERN_42)
+        if self.width < pw + 2 or self.height < ph + 2:
+            return False
+        shape = {
+            (x, y)
+            for y, row in enumerate(PATTERN_42)
+            for x, char in enumerate(row)
+            if char == "#"
+            }
+        ox = self.width // 2 - pw // 2
+        oy = self.height // 2 - ph // 2
+        self.blocked = {(x + ox, y + oy) for x, y in shape}
+        return True
 
     def _carve(self) -> None:
         """Recursive backtracker (uses a stack, not real recursion)."""
