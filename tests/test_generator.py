@@ -53,3 +53,15 @@ def test_solve_walks_to_exit() -> None:
         else:
             raise AssertionError(f"Invalid letter {letter}")
     assert (x, y) == gen.exit
+
+
+def test_makes_3x3_detects_room() -> None:
+    gen = MazeGenerator(3, 3, (0, 0), (2, 2))
+    for y in range(3):
+        for x in range(3):
+            if x < 2 and (x, y) != (1, 1):
+                gen._open_wall(x, y, E)
+            if y < 2:
+                gen._open_wall(x, y, S)
+    assert gen._makes_3x3(1, 1, E)        # the one wall left closed
+    assert gen.grid[1][1] & (1 << E)      # and the grid was restored

@@ -99,6 +99,8 @@ class MazeGenerator:
         self.blocked = set()
         self.has_42 = self._place_42()
         self._carve()
+        if not self.perfect:
+            self._braid()
 
     def solve(self) -> str:
         """Return the shortest path from entry to exit as N/E/S/W letters.
@@ -205,8 +207,59 @@ class MazeGenerator:
         A wall is off-limits if it is on the border, touches a blocked
         cell, or would complete a 3x3 open area.
         """
-        raise NotImplementedError
+        dead_ends = [
+            (x, y)
+            for y, row in enumerate(self.grid)
+            for x, cell in enumerate(row)
+            if bin(cell).count("1") == 3  # Checks for blocked cells for free
+        ]
+        self._rng.shuffle(dead_ends)
+        for x, y in dead_ends:
+            if bin(self.grid[y][x]).count("1") != 3:
+                continue
+            candidates: list[int] = []
+            for d, (dx, dy) in DELTA.items():
+                nx, ny = x + dx, y + dy
+                if (
+                    self.grid[y][x] & (1 << d)
+                    and self._in_bounds(nx, ny)
+                    and (nx, ny) not in self.blocked
+                    and not self._makes_3x3(x, y, d)
+                ):
+                    candidates.append(d)
+            if candidates:
+                self._open_wall(x, y, self._rng.choice(candidates))
+
+    def _block_is_open(self, bx: int, by: int) -> bool:
+        """Checks if a given 3x3 block of cells does not have any internal
+        walls. Returns True if there are no internal walls and False otherwise
+        """
+        for row in range(3):
+            for col in range(3):
+                cell = self.grid[by + row][bx + col]
+                if cell & (1 << E) and col != 2:
+                    return False
+                if cell & (1 << S) and row != 2:
+                    return False
+        return True
 
     def _makes_3x3(self, x: int, y: int, d: int) -> bool:
         """Return True if opening wall d of (x, y) creates a 3x3 room."""
-        raise NotImplementedError
+        dx, dy = DELTA[d]
+        nx, ny = x + dx, y + dy
+        cell = self.grid[y][x]
+        neighbour = self.grid[ny][nx]
+        self._open_wall(x, y, d)
+        found = False
+        for bx in range(x - 2, x + 1):
+            for by in range(y - 2, y + 1):
+                if (
+                    not self._in_bounds(bx, by)
+                    or not self._in_bounds(bx + 2, by + 2)
+                ):
+                    continue
+                if self._block_is_open(bx, by):
+                    found = True
+        self.grid[y][x] = cell
+        self.grid[ny][nx] = neighbour
+        return found
