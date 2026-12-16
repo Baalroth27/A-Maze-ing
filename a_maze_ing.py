@@ -12,7 +12,7 @@ def write_output_file(path: str, maze: MazeGenerator) -> None:
 
 
 def main() -> None:
-    maze = MazeGenerator(10, 6, (0, 0), (9, 5), seed=42069)
+    maze = MazeGenerator(30, 25, (0, 0), (29, 24), seed=42069)
     maze.generate()
     write_output_file("maze.txt", maze)
 
