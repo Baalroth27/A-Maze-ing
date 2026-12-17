@@ -119,10 +119,13 @@ def validate_config(raw: dict[str, str]) -> Config:
     """
     missing = REQUIRED - raw.keys()
     unknown = raw.keys() - ALLOWED
-    if missing:
-        raise ValueError(f"Missing keys: {', '.join(sorted(missing))}")
+    problems: list[str] = []
     if unknown:
-        raise ValueError(f"Unknown keys: {', '.join(sorted(unknown))}")
+        problems.append(f"Unknown keys: {', '.join(sorted(unknown))}")
+    if missing:
+        problems.append(f"Missing keys: {', '.join(sorted(missing))}")
+    if problems:
+        raise ValueError("; ".join(problems))
     width = _parse_int("WIDTH", raw["WIDTH"])
     height = _parse_int("HEIGHT", raw["HEIGHT"])
     if width < 1 or height < 1:

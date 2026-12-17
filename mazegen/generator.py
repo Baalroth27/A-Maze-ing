@@ -31,6 +31,7 @@ OPPOSITE: dict[int, int] = {N: S, E: W, S: N, W: E}
 # Letters for the shortest-path string.
 LETTER: dict[int, str] = {N: "N", E: "E", S: "S", W: "W"}
 
+# The 42 pattern. The '#' indicate blocked cells
 PATTERN_42: list[str] = [
     "#...###",
     "#.....#",
